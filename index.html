@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Σ-0 — Train on Any Demonstration. Not Its Controller.</title>
+  <meta name="description" content="Σ-0 learns dexterous humanoid whole-body manipulation from teleoperation, human capture, and public online demonstrations through shared achieved geometry and one fixed controller." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Σ-0: Learning Humanoid Dexterous Whole-Body Manipulation from Any Demonstration" />
+  <meta property="og:description" content="Train on any demonstration. Not its controller. Shared achieved geometry for pooling teleoperation, human capture, and zero-shot public transfer." />
+  <meta property="og:url" content="https://shengyin1224.github.io/sigma0-humanoid/" />
+  <meta property="og:image" content="https://shengyin1224.github.io/sigma0-humanoid/assets/images/fig1_sigma0.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ==================== FLOATING GLASS NAV PILL ==================== -->
+  <nav class="nav" aria-label="Σ-0">
+    <a class="nav-title" href="#top">
+      <svg viewBox="0 0 220 220" width="28" height="28" aria-hidden="true">
+        <circle cx="110" cy="110" r="96" fill="#edf4fa" stroke="#46647d" stroke-width="7"/>
+        <circle cx="110" cy="110" r="81" fill="none" stroke="#b6ccdc" stroke-width="2.6"/>
+        <g fill="#6a4e77">
+          <circle cx="110" cy="21" r="3.6"/><circle cx="154.5" cy="32.9" r="3.6"/><circle cx="187.1" cy="65.5" r="3.6"/>
+          <circle cx="199" cy="110" r="3.6"/><circle cx="187.1" cy="154.5" r="3.6"/><circle cx="154.5" cy="187.1" r="3.6"/>
+          <circle cx="110" cy="199" r="3.6"/><circle cx="65.5" cy="187.1" r="3.6"/><circle cx="32.9" cy="154.5" r="3.6"/>
+          <circle cx="21" cy="110" r="3.6"/><circle cx="32.9" cy="65.5" r="3.6"/><circle cx="65.5" cy="32.9" r="3.6"/>
+        </g>
+        <path d="M 110 62 L 110 146 M 110 146 L 62 122 M 110 146 L 160 102" fill="none" stroke="#9ab8d1" stroke-width="4.2" stroke-linecap="round"/>
+        <text x="100" y="138" text-anchor="middle" font-size="94" font-weight="700" font-family="'Times New Roman', Georgia, serif" fill="#46647d">Σ</text>
+        <text x="151" y="152" text-anchor="middle" font-size="48" font-weight="700" font-family="'Times New Roman', Georgia, serif" fill="#6a4e77">0</text>
+      </svg>
+      <span>Σ-0</span>
+    </a>
+
+    <div class="explore">
+      <button class="pill out" id="exploreBtn" type="button" aria-expanded="false" aria-controls="exploreMenu">Explore</button>
+      <div class="explore-menu" id="exploreMenu" hidden>
+        <a href="#results">Key results</a>
+        <a href="#interface">Shared interface</a>
+        <a href="#method">How it works</a>
+        <a href="#pooling">Local Unitree G1</a>
+        <a href="#zeroshot">Zero-shot transfer</a>
+        <a href="#ablations">Ablations &amp; controllers</a>
+        <a href="#cite">Paper &amp; citation</a>
+      </div>
+    </div>
+    <a class="pill out hide-sm" href="assets/Sigma0_Paper.pdf" target="_blank" rel="noopener">Paper</a>
+    <button class="pill solid" type="button" data-open-film="assets/videos/Sigma0_RAL_Showcase.mp4" data-film-cap="Σ-0 Showcase Film (2m 34s) · Full real-world Unitree G1 evaluation">Watch film</button>
+  </nav>
+
+  <main>
+
+    <!-- ==================== HERO ==================== -->
+    <section class="hero" id="top">
+      <div class="wrap">
+        <!-- Full Detailed Legless Σ-0 Emblem (Exact match to Fig. 1) -->
+        <div class="hero-emblem-row">
+          <svg class="hero-emblem" viewBox="0 0 220 220" aria-label="Σ-0 Emblem">
+            <circle cx="110" cy="110" r="96" fill="#edf4fa" stroke="#46647d" stroke-width="5.2"/>
+            <circle cx="110" cy="110" r="82" fill="none" stroke="#b6ccdc" stroke-width="2.0"/>
+            <g class="emblem-orbit" fill="#6a4e77">
+              <circle cx="110" cy="21" r="3.2"/><circle cx="154.5" cy="32.9" r="3.2"/><circle cx="187.1" cy="65.5" r="3.2"/>
+              <circle cx="199" cy="110" r="3.2"/><circle cx="187.1" cy="154.5" r="3.2"/><circle cx="154.5" cy="187.1" r="3.2"/>
+              <circle cx="110" cy="199" r="3.2"/><circle cx="65.5" cy="187.1" r="3.2"/><circle cx="32.9" cy="154.5" r="3.2"/>
+              <circle cx="21" cy="110" r="3.2"/><circle cx="32.9" cy="65.5" r="3.2"/><circle cx="65.5" cy="32.9" r="3.2"/>
+            </g>
+            <!-- 4-Point Body + 10-Fingertip Interface Skeleton -->
+            <path d="M 110 62 L 110 146 M 110 146 L 62 122 M 110 146 L 160 102" fill="none" stroke="#9ab8d1" stroke-width="3.5" stroke-linecap="round"/>
+            <g stroke="#9ab8d1" stroke-width="2.1" stroke-linecap="round">
+              <line x1="62" y1="122" x2="48" y2="105"/><line x1="62" y1="122" x2="39" y2="112"/><line x1="62" y1="122" x2="36" y2="122"/><line x1="62" y1="122" x2="39" y2="132"/><line x1="62" y1="122" x2="47" y2="140"/>
+              <line x1="160" y1="102" x2="174" y2="84"/><line x1="160" y1="102" x2="183" y2="91"/><line x1="160" y1="102" x2="186" y2="101"/><line x1="160" y1="102" x2="183" y2="111"/><line x1="160" y1="102" x2="175" y2="119"/>
+            </g>
+            <g fill="#9ab8d1">
+              <circle cx="110" cy="62" r="5.6"/><circle cx="110" cy="146" r="5.6"/><circle cx="62" cy="122" r="5.4"/><circle cx="160" cy="102" r="5.4"/>
+              <circle cx="48" cy="105" r="3.1"/><circle cx="39" cy="112" r="3.1"/><circle cx="36" cy="122" r="3.1"/><circle cx="39" cy="132" r="3.1"/><circle cx="47" cy="140" r="3.1"/>
+              <circle cx="174" cy="84" r="3.1"/><circle cx="183" cy="91" r="3.1"/><circle cx="186" cy="101" r="3.1"/><circle cx="183" cy="111" r="3.1"/><circle cx="175" cy="119" r="3.1"/>
+            </g>
+            <text x="100" y="136" text-anchor="middle" font-size="94" font-weight="700" font-family="'Times New Roman', Georgia, serif" fill="#46647d">Σ</text>
+            <text x="150" y="150" text-anchor="middle" font-size="48" font-weight="700" font-family="'Times New Roman', Georgia, serif" fill="#6a4e77">0</text>
+          </svg>
+          <p class="eyebrow" style="margin:0;">Σ-0</p>
+        </div>
+
+        <h1 class="hx">Train on any demonstration.<br />Not its hardware or controller.</h1>
+        <p class="hero-sub">Dexterous humanoid whole-body manipulation learned from shared achieved geometry.</p>
+      </div>
+
+      <!-- Full-Width Final Submitted Video + Floating Frosted Pill -->
+      <div class="wrap-mid hero-stage" id="showcase">
+        <div class="hero-media">
+          <video id="main-video" controls playsinline preload="metadata" poster="assets/images/fig1_sigma0.png">
+            <source src="assets/videos/Sigma0_RAL_Showcase.mp4" type="video/mp4" />
+            <track label="English" kind="subtitles" srclang="en" src="assets/videos/Sigma0_RAL_Showcase.vtt" />
+          </video>
+        </div>
+
+        <div class="buy">
+          <p>
+            Full Showcase Film · 2m 34s
+            <span>8 real Unitree G1 tasks · 5 demonstration sources · 2 hand types</span>
+          </p>
+          <button class="cta" type="button" data-open-film="assets/videos/Sigma0_RAL_Showcase.mp4" data-film-cap="Σ-0 Showcase Film · 8 real-world Unitree G1 tasks">Watch film</button>
+        </div>
+
+        <div class="chapters">
+          <button class="chapter-btn active" type="button" data-seek="0"><span>0:00</span> Overview</button>
+          <button class="chapter-btn" type="button" data-seek="28.4"><span>0:28</span> Method</button>
+          <button class="chapter-btn" type="button" data-seek="57.0"><span>0:57</span> Local Pooling</button>
+          <button class="chapter-btn" type="button" data-seek="96.6"><span>1:37</span> Quantitative Results</button>
+          <button class="chapter-btn" type="button" data-seek="105.7"><span>1:46</span> Zero-Shot Public Transfer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BIG NUMBERS (SuperMimic .bsum) ==================== -->
+    <section class="sec band" id="results">
+      <div class="wrap-copy story-head">
+        <p class="eyebrow rv">Key results</p>
+        <h2 class="hx rv">Pool every source.<br />Keep one controller.</h2>
+        <p class="lede rv"><b>Zero hardware matching. Zero controller replay.</b> Evaluated across 8 real-world Unitree G1 manipulation tasks.</p>
+      </div>
+
+      <div class="wrap-mid bsum">
+        <div class="bs-row bs-top">
+          <p></p>
+          <p class="bs-who ours">Σ-0 (ours)</p>
+          <p class="bs-who">Baselines / prior</p>
+        </div>
+
+        <div class="bs-row rv">
+          <p class="bs-r"><b>+53.4 pts</b><span>unseen-object OOD gain from pooling</span></p>
+          <p class="bs-v bs-sm"><span class="bs-k">Σ-0 (D₂ pooled)</span>61.7%</p>
+          <p class="bs-v"><span class="bs-k">D₀ only / HAT</span>8.3% / 10.0%</p>
+        </div>
+
+        <div class="bs-row rv">
+          <p class="bs-r"><b>3.4×</b><span>higher zero-shot transfer on ω-HOME</span></p>
+          <p class="bs-v bs-sm"><span class="bs-k">Σ-0 (0 local demonstrations)</span>76.3%</p>
+          <p class="bs-v"><span class="bs-k">SONIC-native</span>22.5%</p>
+        </div>
+
+        <div class="bs-row rv">
+          <p class="bs-r"><b>0 retraining</b><span>when swapping to a new controller</span></p>
+          <p class="bs-v bs-sm"><span class="bs-k">w/ continuity</span>90.0%</p>
+          <p class="bs-v"><span class="bs-k">w/o continuity</span>55.0%</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== INTERFACE & AUTHENTIC COMPARISON + TABLE I ==================== -->
+    <section class="sec" id="interface">
+      <div class="wrap-copy story-head">
+        <p class="eyebrow rv">Shared interface</p>
+        <h2 class="hx rv">One geometry across<br />every collection stack.</h2>
+        <p class="lede rv">Head, root, wrists, and ten fingertips map human capture, multi-controller teleop, and public datasets into one shared space.</p>
+      </div>
+
+      <div class="wrap">
+        <!-- Animated Fig. 1 -->
+        <div class="page-fig rv" style="margin-top:48px;">
+          <div class="fig-inner" id="fig1-stage" data-fig-stage>
+            <div class="fig-ctrl">
+              <button class="fbtn active" type="button" data-mode="anim">Animated</button>
+              <button class="fbtn" type="button" data-mode="static">Static</button>
+              <button class="fbtn" type="button" data-play-toggle>❚❚</button>
+              <button class="fbtn" type="button" data-open-img="assets/images/fig1_sigma0.png" data-film-cap="Fig. 1. Σ-0 shared achieved-geometry interface.">⤢</button>
+            </div>
+            <div class="fig-anim">
+              <video id="fig1-video" class="vp-video" muted loop playsinline preload="none" data-src="assets/videos/anim_fig1_live.mp4" poster="assets/images/fig1_sigma0.png"></video>
+              <div class="fig-rail" data-scrubber><div class="fig-rail-fill"></div></div>
+              <div class="fig-foot">
+                <div class="phase-row">
+                  <button class="phase-btn active" type="button" data-seek="0.2">Hardware-Matched</button>
+                  <button class="phase-btn" type="button" data-seek="5.2">Controller-Native</button>
+                  <button class="phase-btn" type="button" data-seek="10.6">Σ-0 Geometry</button>
+                  <button class="phase-btn" type="button" data-seek="15.2">Live Rollouts</button>
+                </div>
+                <span class="fig-time" data-time>0:00 / 0:24</span>
+              </div>
+            </div>
+            <div class="fig-static" data-open-img="assets/images/fig1_sigma0.png" data-film-cap="Fig. 1. Σ-0 shared achieved-geometry interface.">
+              <img src="assets/images/fig1_sigma0.png" alt="Figure 1: Σ-0 Overview" loading="lazy" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Authentic Visual Paradigm Cards (Real UMI + Real NVIDIA SONIC + Σ-0) -->
+        <div class="pgrid">
+          <article class="pcard rv">
+            <div class="pcard-img">
+              <img src="assets/images/thumbs/umi_real.png" alt="UMI handheld gripper hardware" loading="lazy" />
+              <span class="pcard-credit">Image: UMI project</span>
+            </div>
+            <div class="pcard-body">
+              <div class="pcard-k">Hardware-Matched · UMI, HuMI, HALOMI</div>
+              <h3>Replicate gripper &amp; camera</h3>
+              <p>Requires matching capture hardware on the robot; 1-D gripper width cannot control dexterous fingers.</p>
+            </div>
+          </article>
+
+          <article class="pcard rv">
+            <div class="pcard-img contain">
+              <img src="assets/images/thumbs/sonic_overview.png" alt="NVIDIA GEAR-SONIC universal token controller" loading="lazy" />
+              <span class="pcard-credit">Image: NVIDIA GEAR-SONIC</span>
+            </div>
+            <div class="pcard-body">
+              <div class="pcard-k">Controller-Native · SONIC, KODA, EgoHumanoid</div>
+              <h3>Locked to one controller</h3>
+              <p>Motion tokens bind data to one robot–controller stack; external sources require sim replay or regeneration.</p>
+            </div>
+          </article>
+
+          <article class="pcard ours rv">
+            <div class="pcard-img">
+              <img src="assets/images/thumbs/rollout-pour.jpg" alt="Σ-0 Unitree G1 cross-hand dexterous manipulation" loading="lazy" />
+              <span class="pcard-credit">Σ-0 · Unitree G1</span>
+            </div>
+            <div class="pcard-body">
+              <div class="pcard-k">Achieved Geometry · Σ-0 (Ours)</div>
+              <h3>Pool &amp; transfer zero-shot</h3>
+              <p>Measured body poses + 10 fingertips unify humans, controllers, and public datasets for one fixed controller.</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Paper Table I (SuperMimic hairline .ftile — always immediately visible) -->
+        <div class="ftile page-tile">
+          <div class="ftile-head">
+            <h3>Table I · Humanoid Whole-Body Manipulation Interfaces</h3>
+            <span>✓ supported &nbsp;·&nbsp; × not demonstrated</span>
+          </div>
+          <div class="tscroll">
+            <table class="ftable">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th class="l">Body Action</th>
+                  <th class="l">Hand Action</th>
+                  <th class="l">Coupled To</th>
+                  <th>Human</th>
+                  <th>Robot Teleop</th>
+                  <th>Public Robot</th>
+                  <th>Cross-Ctrl.</th>
+                  <th>0 Local Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="grp"><td colspan="9">Controller-native</td></tr>
+                <tr>
+                  <td>SONIC VLA</td><td class="l">Motion tokens</td><td class="l">Joints</td><td class="l">Native controller</td>
+                  <td><span class="no">×</span></td><td><span class="yes">✓</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td>
+                </tr>
+                <tr>
+                  <td>KODA</td><td class="l">Controller actions</td><td class="l">Joints</td><td class="l">Sim controller &amp; render</td>
+                  <td><span class="yes">✓</span></td><td><span class="yes">✓</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td>
+                </tr>
+                <tr>
+                  <td>EgoHumanoid</td><td class="l">EE deltas + nav.</td><td class="l">Gripper</td><td class="l">Hybrid ctrl. &amp; teleop</td>
+                  <td><span class="yes">✓</span></td><td><span class="yes">✓</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td>
+                </tr>
+                <tr class="grp"><td colspan="9">Hardware-matched</td></tr>
+                <tr>
+                  <td>HuMI</td><td class="l">Body / EE poses</td><td class="l">Gripper</td><td class="l">Capture gripper &amp; camera</td>
+                  <td><span class="yes">✓</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td><td><span class="yes">✓</span></td>
+                </tr>
+                <tr>
+                  <td>HALOMI</td><td class="l">Head–hand poses</td><td class="l">Gripper</td><td class="l">Capture gripper &amp; CEM</td>
+                  <td><span class="yes">✓</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td><td><span class="yes">✓</span></td>
+                </tr>
+                <tr>
+                  <td>EgoLoAF</td><td class="l">Torso / TCP</td><td class="l">Binary grasp</td><td class="l">Rendered arm &amp; affordance</td>
+                  <td><span class="yes">✓</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td><td><span class="no">×</span></td><td><span class="yes">✓</span></td>
+                </tr>
+                <tr class="ours">
+                  <td>Σ-0 (ours)</td><td class="l">Head, root, wrists</td><td class="l">10 Fingertips</td><td class="l">None (achieved geometry)</td>
+                  <td><span class="yes">✓</span></td><td><span class="yes">✓</span></td><td><span class="yes">✓</span></td><td><span class="yes">✓</span></td><td><span class="yes">✓</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== METHOD (SuperMimic "Closer Look" Split Viewer) ==================== -->
+    <section class="sec band" id="method">
+      <div class="wrap-copy story-head">
+        <p class="eyebrow rv">How it works</p>
+        <h2 class="hx rv">Three stages.<br />One fixed controller.</h2>
+      </div>
+
+      <div class="wrap">
+        <div class="viewer-card rv">
+          <!-- Left: Expanding Apple + Chips -->
+          <div class="chips" role="tablist" aria-label="Method Stages">
+            <div class="chip" data-open data-stage-chip="1" data-stage-seek="0.2">
+              <button type="button">
+                <span class="ic"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+                1. Shared geometry
+              </button>
+              <div class="chip-body">
+                <p>Convert robot FK and human tracking directly into unified body + fingertip targets.</p>
+                <div class="chip-eq"><b>r</b><sub><i>t</i></sub> = ({<b>p</b><sub><i>b</i></sub>, <i>R</i><sub><i>b</i></sub>}, <b>P</b><sub>L</sub>, <b>P</b><sub>R</sub>)</div>
+              </div>
+            </div>
+
+            <div class="chip" data-stage-chip="2" data-stage-seek="5.4">
+              <button type="button">
+                <span class="ic"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+                2. 5× geometry supervision
+              </button>
+              <div class="chip-body">
+                <p>Frozen V-JEPA predicts 100-step chunks; scene-space fingertip loss focuses 5× on grasp &amp; release.</p>
+                <div class="chip-eq"><b>x̂</b><sub><i>h,k</i></sub> = <b>p̂</b><sub><i>h</i></sub> + <i>R̂</i><sub><i>h</i></sub><b>P̂</b><sub><i>h,k</i></sub> &nbsp;·&nbsp; 5×</div>
+              </div>
+            </div>
+
+            <div class="chip" data-stage-chip="3" data-stage-seek="19.8">
+              <button type="button">
+                <span class="ic"><svg viewBox="0 0 10 10" width="10" height="10"><path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+                3. Progress-aware execution
+              </button>
+              <div class="chip-body">
+                <p>One fixed ScaleBFM controller + Hand IK skips stale prefixes and extends playout when stalled.</p>
+                <div class="chip-eq"><i>f</i><sub>min</sub>: 20% → 25% → …</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Synchronized Animated Fig. 2 -->
+          <div class="viewer-stage" id="fig2-stage" data-fig-stage>
+            <div class="fig-ctrl">
+              <button class="fbtn active" type="button" data-mode="anim">Animated</button>
+              <button class="fbtn" type="button" data-mode="static">Static</button>
+              <button class="fbtn" type="button" data-play-toggle>❚❚</button>
+              <button class="fbtn" type="button" data-open-img="assets/images/fig2_method.png" data-film-cap="Fig. 2. Three-stage Σ-0 pipeline.">⤢</button>
+            </div>
+            <div class="fig-anim">
+              <video id="fig2-video" class="vp-video" muted loop playsinline preload="none" data-src="assets/videos/anim_fig2_method.mp4" poster="assets/images/fig2_method.png"></video>
+              <div class="fig-rail" data-scrubber><div class="fig-rail-fill"></div></div>
+              <div class="fig-foot">
+                <div class="phase-row">
+                  <button class="phase-btn active" type="button" data-seek="0.2" data-stage="1">Data</button>
+                  <button class="phase-btn" type="button" data-seek="5.4" data-stage="2">V-JEPA</button>
+                  <button class="phase-btn" type="button" data-seek="10.6" data-stage="2">5× Geo Sup.</button>
+                  <button class="phase-btn" type="button" data-seek="19.8" data-stage="3">Controller</button>
+                  <button class="phase-btn" type="button" data-seek="22.8" data-stage="3">Continuity</button>
+                </div>
+                <span class="fig-time" data-time>0:00 / 0:29</span>
+              </div>
+            </div>
+            <div class="fig-static" data-open-img="assets/images/fig2_method.png" data-film-cap="Fig. 2. Three-stage Σ-0 pipeline.">
+              <img src="assets/images/fig2_method.png" alt="Figure 2: Σ-0 Method" loading="lazy" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LOCAL UNITREE G1 POOLING (3 TASKS) ==================== -->
+    <section class="sec" id="pooling">
+      <div class="wrap-copy story-head">
+        <p class="eyebrow rv">Local Unitree G1</p>
+        <h2 class="hx rv">Pool controllers<br />and humans.</h2>
+        <p class="lede rv"><b>D₀</b> = 50 SONIC &nbsp;→&nbsp; <b>D₁</b> = +100 Human &nbsp;→&nbsp; <b>D₂</b> = +50 ScaleBridge.</p>
+      </div>
+
+      <div class="wrap">
+        <div class="seg-wrap">
+          <div class="fseg" role="group" aria-label="Local rollout categories">
+            <button type="button" aria-pressed="true" data-pool-tab="id">In-Distribution (3 Tasks)</button>
+            <button type="button" aria-pressed="false" data-pool-tab="ood">Unseen OOD (3 Tasks)</button>
+            <button type="button" aria-pressed="false" data-pool-tab="fail">Baseline Failures</button>
+          </div>
+          <button class="sync-pill" type="button" data-sync="#pooling .pool-panel.active">↻ Sync</button>
+        </div>
+
+        <!-- Tab 1: ID Successes (3 Tasks) -->
+        <div class="vgrid c3 pool-panel active" data-pool-panel="id">
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/id_bottle.mp4" poster="assets/posters/id_bottle.jpg"></video>
+              <span class="vspd">2.4×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/id_bottle.mp4" data-film-cap="Pick Bottle · Σ-0 (D₂) In-Distribution · 90%">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>1. Pick Bottle (ID)</b>D₀ 30% → D₁ 45% → D₂ 90%</div>
+              <span class="vcap-r ok">90%</span>
+            </figcaption>
+          </figure>
+
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/id_basket.mp4" poster="assets/posters/id_basket.jpg"></video>
+              <span class="vspd">3.2×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/id_basket.mp4" data-film-cap="Place Basket · Σ-0 (D₂) In-Distribution · 100%">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>2. Place Basket (ID)</b>D₀ 90% → D₁ 90% → D₂ 100%</div>
+              <span class="vcap-r ok">100%</span>
+            </figcaption>
+          </figure>
+
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/id_bag.mp4" poster="assets/posters/id_bag.jpg"></video>
+              <span class="vspd">3.2×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/id_bag.mp4" data-film-cap="Pick Bag · Σ-0 (D₂) In-Distribution · 60%">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>3. Pick Bag (ID)</b>D₀ 40% → D₁ 50% → D₂ 60%</div>
+              <span class="vcap-r ok">60%</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <!-- Tab 2: OOD Successes (3 Tasks, Clean Successes Only) -->
+        <div class="vgrid c3 pool-panel" data-pool-panel="ood">
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/ood_d1_bottle.mp4" poster="assets/posters/ood_d1_bottle.jpg"></video>
+              <span class="vspd">2.4×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/ood_d1_bottle.mp4" data-film-cap="Pick Bottle (Unseen OOD) · D₀ 0% → D₁ 45% → D₂ 70%">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>1. Pick Bottle (Unseen)</b>D₀ 0% → D₁ 45% → D₂ 70%</div>
+              <span class="vcap-r ok">0% → 70%</span>
+            </figcaption>
+          </figure>
+
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/ood_d2_basket.mp4" poster="assets/posters/ood_d2_basket.jpg"></video>
+              <span class="vspd">3.2×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/ood_d2_basket.mp4" data-film-cap="Place Basket (Unseen OOD) · D₀ 25% → D₁ 55% → D₂ 65%">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>2. Place Basket (Unseen)</b>D₀ 25% → D₁ 55% → D₂ 65%</div>
+              <span class="vcap-r ok">25% → 65%</span>
+            </figcaption>
+          </figure>
+
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/ood_d2_bag.mp4" poster="assets/posters/ood_d2_bag.jpg"></video>
+              <span class="vspd">3.2×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/ood_d2_bag.mp4" data-film-cap="Pick Bag (Unseen OOD) · D₀ 0% → D₁ 25% → D₂ 50%">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>3. Pick Bag (Unseen)</b>D₀ 0% → D₁ 25% → D₂ 50%</div>
+              <span class="vcap-r ok">0% → 50%</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <!-- Tab 3: Baseline Failures -->
+        <div class="vgrid c3 pool-panel" data-pool-panel="fail">
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/fail_sonic.mp4" poster="assets/posters/fail_sonic.jpg"></video>
+              <span class="vspd">2.0×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/fail_sonic.mp4" data-film-cap="SONIC-native (D₀) · Pick Bottle 0%">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>SONIC-native (D₀) · Bottle</b>Cannot pool D₁/D₂ · Closes hand early</div>
+              <span class="vcap-r fail">0%</span>
+            </figcaption>
+          </figure>
+
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/fail_hat_bot.mp4" poster="assets/posters/fail_hat_bot.jpg"></video>
+              <span class="vspd">2.0×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/fail_hat_bot.mp4" data-film-cap="HAT Interface (D₂) · Bottle OOD">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>HAT Interface (D₂) · Bottle</b>Unstable reach w/o geometry sup.</div>
+              <span class="vcap-r fail">30% OOD</span>
+            </figcaption>
+          </figure>
+
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/fail_hat_bag.mp4" poster="assets/posters/fail_hat_bag.jpg"></video>
+              <span class="vspd">2.4×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/fail_hat_bag.mp4" data-film-cap="HAT Interface (D₂) · Bag OOD">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>HAT Interface (D₂) · Bag</b>No root reference · Misses handle</div>
+              <span class="vcap-r fail">0% OOD</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <!-- Quantitative Scaling + Table II -->
+        <div class="qsplit">
+          <div class="qcard rv" id="pooling-chart-box">
+            <div class="qhead">
+              <div>
+                <h3>Scaling with heterogeneous sources</h3>
+                <p>Mean success across 3 local tasks (20 trials/cell)</p>
+              </div>
+              <div class="qbtns">
+                <button class="qpill" type="button" id="replay-bars">↻</button>
+                <button class="qpill" type="button" id="toggle-chart-vid">▶ Video</button>
+              </div>
+            </div>
+            <svg class="bar-svg" id="pooling-svg" viewBox="0 0 640 310" role="img" aria-label="Scaling bar chart">
+              <g stroke="#d2d2d7" stroke-width="1">
+                <line x1="48" y1="30"  x2="616" y2="30"/>
+                <line x1="48" y1="85"  x2="616" y2="85"/>
+                <line x1="48" y1="140" x2="616" y2="140"/>
+                <line x1="48" y1="195" x2="616" y2="195"/>
+                <line x1="48" y1="250" x2="616" y2="250" stroke="#6e6e73" stroke-width="1.2"/>
+              </g>
+              <g font-size="12" fill="#6e6e73" text-anchor="end">
+                <text x="38" y="34">100%</text><text x="38" y="89">75%</text>
+                <text x="38" y="144">50%</text><text x="38" y="199">25%</text><text x="38" y="254">0%</text>
+              </g>
+              <g>
+                <rect class="svg-bar" data-val="53.3" x="92"  y="250" width="54" height="0" rx="8" fill="#a8ccf0"/>
+                <text class="svg-val" data-val="53.3" x="119" y="242" font-size="13" font-weight="600" text-anchor="middle" fill="#1d1d1f">53.3%</text>
+                <rect class="svg-bar" data-val="61.7" x="160" y="250" width="54" height="0" rx="8" fill="#5da1e5"/>
+                <text class="svg-val" data-val="61.7" x="187" y="242" font-size="13" font-weight="600" text-anchor="middle" fill="#1d1d1f">61.7%</text>
+                <rect class="svg-bar" data-val="83.3" x="228" y="250" width="54" height="0" rx="8" fill="#0071e3"/>
+                <text class="svg-val" data-val="83.3" x="255" y="242" font-size="13" font-weight="700" text-anchor="middle" fill="#0071e3">83.3%</text>
+              </g>
+              <g font-size="12" font-weight="500" text-anchor="middle" fill="#6e6e73">
+                <text x="119" y="269">D₀</text><text x="187" y="269">D₁</text><text x="255" y="269">D₂</text>
+              </g>
+              <text x="187" y="294" text-anchor="middle" font-size="14" font-weight="600" fill="#1d1d1f">Robot-ID (seen)</text>
+              <g>
+                <rect class="svg-bar" data-val="8.3"  x="380" y="250" width="54" height="0" rx="8" fill="#f2c4bc"/>
+                <text class="svg-val" data-val="8.3"  x="407" y="242" font-size="13" font-weight="600" text-anchor="middle" fill="#c8503e">8.3%</text>
+                <rect class="svg-bar" data-val="41.7" x="448" y="250" width="54" height="0" rx="8" fill="#e08374"/>
+                <text class="svg-val" data-val="41.7" x="475" y="242" font-size="13" font-weight="600" text-anchor="middle" fill="#c8503e">41.7%</text>
+                <rect class="svg-bar" data-val="61.7" x="516" y="250" width="54" height="0" rx="8" fill="#c8503e"/>
+                <text class="svg-val" data-val="61.7" x="543" y="242" font-size="13" font-weight="700" text-anchor="middle" fill="#c8503e">61.7%</text>
+              </g>
+              <g font-size="12" font-weight="500" text-anchor="middle" fill="#6e6e73">
+                <text x="407" y="269">D₀</text><text x="475" y="269">D₁</text><text x="543" y="269">D₂</text>
+              </g>
+              <text x="475" y="294" text-anchor="middle" font-size="14" font-weight="600" fill="#c8503e">Robot-OOD (unseen)</text>
+            </svg>
+            <div class="chart-vid">
+              <video id="charts-vid" muted loop playsinline controls preload="none" data-src="assets/videos/anim_charts.mp4"></video>
+            </div>
+          </div>
+
+          <div class="qcard">
+            <div class="qhead">
+              <div>
+                <h3>Table II · Local success rates (%)</h3>
+                <p>20 trials/cell · × unavailable</p>
+              </div>
+            </div>
+            <div class="tscroll">
+              <table class="ftable">
+                <thead>
+                  <tr>
+                    <th rowspan="2">Method</th>
+                    <th colspan="3">Bottle</th><th colspan="3">Basket</th><th colspan="3">Bag</th><th colspan="3">Avg.</th>
+                  </tr>
+                  <tr>
+                    <th>D₀</th><th>D₁</th><th>D₂</th><th>D₀</th><th>D₁</th><th>D₂</th>
+                    <th>D₀</th><th>D₁</th><th>D₂</th><th>D₀</th><th>D₁</th><th>D₂</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="grp"><td colspan="13">D₀-ID (seen objects)</td></tr>
+                  <tr>
+                    <td>SONIC-native</td><td>0</td><td colspan="2" class="na">×</td>
+                    <td>50</td><td colspan="2" class="na">×</td>
+                    <td>10</td><td colspan="2" class="na">×</td>
+                    <td>20.0</td><td colspan="2" class="na">×</td>
+                  </tr>
+                  <tr>
+                    <td>HAT</td><td>15</td><td>10</td><td>35</td>
+                    <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+                    <td>5.0</td><td>3.3</td><td>11.7</td>
+                  </tr>
+                  <tr class="ours">
+                    <td>Σ-0 (ours)</td><td>30</td><td>45</td><td class="hi">90</td>
+                    <td>90</td><td>90</td><td class="hi">100</td><td>40</td><td>50</td><td class="hi">60</td>
+                    <td>53.3</td><td>61.7</td><td class="hi">83.3</td>
+                  </tr>
+                  <tr class="grp"><td colspan="13">D₀-OOD (unseen objects)</td></tr>
+                  <tr>
+                    <td>SONIC-native</td><td>0</td><td colspan="2" class="na">×</td>
+                    <td>20</td><td colspan="2" class="na">×</td>
+                    <td>0</td><td colspan="2" class="na">×</td>
+                    <td>6.7</td><td colspan="2" class="na">×</td>
+                  </tr>
+                  <tr>
+                    <td>HAT</td><td>5</td><td>10</td><td>30</td>
+                    <td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+                    <td>1.7</td><td>3.3</td><td>10.0</td>
+                  </tr>
+                  <tr class="ours">
+                    <td>Σ-0 (ours)</td><td>0</td><td>45</td><td class="hi">70</td>
+                    <td>25</td><td>55</td><td class="hi">65</td><td>0</td><td>25</td><td class="hi">50</td>
+                    <td>8.3</td><td>41.7</td><td class="hi">61.7</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ZERO-SHOT PUBLIC TRANSFER (5 TASKS) ==================== -->
+    <section class="sec band" id="zeroshot">
+      <div class="wrap-copy story-head">
+        <p class="eyebrow rv">Zero-shot transfer</p>
+        <h2 class="hx rv">Zero local demonstrations.<br />Five real tasks.</h2>
+        <p class="lede rv">
+          Trained solely on public Hugging Face datasets —
+          <a class="ds-link" href="https://huggingface.co/datasets/unitreerobotics/G1_Dex3_Pouring_Dataset" target="_blank" rel="noopener">Unitree G1 Dex3 Pouring ↗</a>
+          and
+          <a class="ds-link" href="https://huggingface.co/datasets/keycharon/omega-HOME" target="_blank" rel="noopener">ω-HOME ↗</a>
+          — and deployed directly to our Unitree G1.
+        </p>
+      </div>
+
+      <div class="wrap">
+        <div class="seg-wrap">
+          <div class="fseg" role="group" aria-label="Zero-shot tasks">
+            <button type="button" aria-pressed="true" data-zs="pour">Pour Water · 65%</button>
+            <button type="button" aria-pressed="false" data-zs="stapler">Classify Staplers · 70%</button>
+            <button type="button" aria-pressed="false" data-zs="wipe">Wipe Table · 100%</button>
+            <button type="button" aria-pressed="false" data-zs="fruit">Grab Fruit Bucket · 65%</button>
+            <button type="button" aria-pressed="false" data-zs="table">Move Table · 70%</button>
+          </div>
+        </div>
+
+        <div class="zs-tile" id="zs-stage"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ABLATIONS & CONTROLLER SWAP ==================== -->
+    <section class="sec" id="ablations">
+      <div class="wrap-copy story-head">
+        <p class="eyebrow rv">Ablations &amp; controllers</p>
+        <h2 class="hx rv">Every piece matters.<br />Any controller works.</h2>
+      </div>
+
+      <div class="wrap">
+        <div class="seg-wrap" style="margin-top:28px;">
+          <button class="sync-pill" type="button" data-sync="#abl-grid">↻ Sync ablation clips</button>
+        </div>
+
+        <div class="vgrid c3" id="abl-grid">
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/abl_chunk.mp4" poster="assets/posters/abl_chunk.jpg"></video>
+              <span class="vspd">2.0×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/abl_chunk.mp4" data-film-cap="w/o Chunk Continuity · Bottle drops 90% → 50%">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>w/o Chunk Continuity</b>Prefix restarts stall grasp (90% → 50%)</div>
+              <span class="vcap-r fail">56.7%</span>
+            </figcaption>
+          </figure>
+
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/abl_geo.mp4" poster="assets/posters/abl_geo.jpg"></video>
+              <span class="vspd">2.8×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/abl_geo.mp4" data-film-cap="w/o Geometry Supervision · Basket drops 100% → 40%">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>w/o Geometry Supervision</b>Wrist error shifts contact off handle (100% → 40%)</div>
+              <span class="vcap-r fail">43.3%</span>
+            </figcaption>
+          </figure>
+
+          <figure class="vpanel">
+            <div class="vscreen">
+              <video class="card-video" muted loop playsinline preload="none" data-src="assets/videos/abl_finger.mp4" poster="assets/posters/abl_finger.jpg"></video>
+              <span class="vspd">2.4×</span>
+              <button class="vzoom" type="button" data-open-film="assets/videos/abl_finger.mp4" data-film-cap="w/o Fingertips (1-D Aperture) · Bag drops 60% → 0%">⤢</button>
+              <div class="vpaused"><span>Paused</span></div>
+            </div>
+            <figcaption>
+              <div class="vcap-l"><b>w/o Fingertips (1-D Gripper)</b>Loses thumb–finger wrap on handle (60% → 0%)</div>
+              <span class="vcap-r fail">13.3%</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="qsplit">
+          <div class="qcard rv" id="abl-bars-box">
+            <div class="qhead">
+              <div>
+                <h3>Component ablations at D₂ (Fig. 3c)</h3>
+                <p>Mean Robot-ID across Bottle / Basket / Bag</p>
+              </div>
+              <button class="qpill" type="button" id="replay-abl">↻</button>
+            </div>
+            <div class="abl-list">
+              <div>
+                <div class="abl-head"><span><strong>Full Σ-0 (ours)</strong> <small>90 / 100 / 60</small></span><strong style="color:var(--blue);">83.3%</strong></div>
+                <div class="abl-track"><div class="abl-fill ours" data-w="83.3"></div></div>
+              </div>
+              <div>
+                <div class="abl-head"><span>w/o chunk continuity <small>50 / 70 / 50</small></span><span>56.7%</span></div>
+                <div class="abl-track"><div class="abl-fill" data-w="56.7"></div></div>
+              </div>
+              <div>
+                <div class="abl-head"><span>w/o geometry supervision <small>50 / 40 / 40</small></span><span>43.3%</span></div>
+                <div class="abl-track"><div class="abl-fill" data-w="43.3"></div></div>
+              </div>
+              <div>
+                <div class="abl-head"><span>w/o root reference <small>70 / 10 / 0</small></span><span>26.7%</span></div>
+                <div class="abl-track"><div class="abl-fill" data-w="26.7"></div></div>
+              </div>
+              <div>
+                <div class="abl-head"><span>w/o fingertips (1-D) <small>20 / 20 / 0</small></span><span>13.3%</span></div>
+                <div class="abl-track"><div class="abl-fill" data-w="13.3"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="qcard">
+            <div class="qhead">
+              <div>
+                <h3>Table III · Controller swap without policy retraining</h3>
+                <p>Same D₂ policy &amp; fixed continuity parameters (+35 pts on both controllers)</p>
+              </div>
+            </div>
+            <div class="tscroll">
+              <table class="ftable">
+                <thead>
+                  <tr><th>Controller / execution</th><th>Bottle</th><th>Basket</th><th>Avg.</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="grp"><td colspan="4">Fine-tuned ScaleBFM controller (default)</td></tr>
+                  <tr><td>w/o chunk continuity</td><td>50</td><td>70</td><td>60.0</td></tr>
+                  <tr class="ours"><td>w/ chunk continuity (Σ-0)</td><td>90</td><td>100</td><td class="hi">95.0</td></tr>
+                  <tr class="grp"><td colspan="4">Speed-augmented ScaleBFM controller (0 retraining)</td></tr>
+                  <tr><td>w/o chunk continuity</td><td>40</td><td>70</td><td>55.0</td></tr>
+                  <tr class="ours"><td>w/ chunk continuity (Σ-0)</td><td>80</td><td>100</td><td class="hi">90.0</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAPER, AUTHORS & CITATION (SuperMimic Bottom #cite) ==================== -->
+    <section class="sec band paper" id="cite">
+      <div class="wrap">
+        <p class="eyebrow">Paper &amp; citation</p>
+        <h2>Σ-0: Learning Humanoid Dexterous Whole-Body Manipulation from Any Demonstration</h2>
+
+        <p class="authors">
+          <span>Sheng Yin<sup>1,*</sup></span>
+          <span>Rui Li<sup>2,3,*</sup></span>
+          <span>Jiabao Tang<sup>1</sup></span>
+          <span>Yingzhu Wang<sup>1</sup></span>
+          <span>Hanfang Liang<sup>1</sup></span>
+          <span>Qingyao Xu<sup>1</sup></span>
+          <span>Zibo Zhou<sup>1</sup></span>
+          <span>Jiayue Du<sup>1</sup></span>
+          <span>Weixin Li<sup>2,3</sup></span>
+          <span>Yue Hu<sup>4</sup></span>
+          <span>Yunhong Wang<sup>2</sup></span>
+          <span>Siheng Chen<sup>1,†</sup></span>
+        </p>
+        <p class="affil">
+          <sup>1</sup>Shanghai Jiao Tong University &nbsp;·&nbsp;
+          <sup>2</sup>Beihang University &nbsp;·&nbsp;
+          <sup>3</sup>Beijing Zhongguancun Academy &nbsp;·&nbsp;
+          <sup>4</sup>University of Michigan<br />
+          <sup>*</sup>Equal contribution &nbsp;·&nbsp; <sup>†</sup>Corresponding author
+        </p>
+
+        <div class="btns">
+          <a class="btn solid" href="assets/Sigma0_Paper.pdf" target="_blank" rel="noopener">Paper</a>
+          <button class="btn" type="button" data-open-film="assets/videos/Sigma0_RAL_Showcase.mp4" data-film-cap="Σ-0 Showcase Film (2m 34s)">Video</button>
+          <a class="btn" href="https://github.com/shengyin1224/sigma0-humanoid" target="_blank" rel="noopener">GitHub</a>
+        </div>
+
+        <div class="bib">
+          <div class="bib-head">
+            <span>BibTeX</span>
+            <button class="copybtn" id="bibCopy" type="button">Copy</button>
+          </div>
+<pre id="bibText">@article{yin2026sigma0,
+  title   = {$\Sigma$-0: Learning Humanoid Dexterous Whole-Body Manipulation from Any Demonstration},
+  author  = {Yin, Sheng and Li, Rui and Tang, Jiabao and Wang, Yingzhu and Liang, Hanfang and Xu, Qingyao and Zhou, Zibo and Du, Jiayue and Li, Weixin and Hu, Yue and Wang, Yunhong and Chen, Siheng},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Full-Screen Cinema / Lightbox Dialog -->
+  <dialog class="film" id="filmDialog">
+    <button class="film-x" id="filmClose" type="button" aria-label="Close">&times;</button>
+    <video id="filmVideo" controls playsinline style="display:none;"></video>
+    <img id="filmImg" src="" alt="" style="display:none;" />
+    <p id="filmCap"></p>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

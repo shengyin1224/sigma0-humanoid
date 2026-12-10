@@ -1,0 +1,93 @@
+WEBVTT
+
+1
+00:00:00.150 --> 00:00:04.932
+Sigma-Zero: learning humanoid dexterous whole-body manipulation from any demonstration.
+
+2
+00:00:05.150 --> 00:00:09.716
+Hardware-matched interfaces like UMI require replicated grippers and wrist cameras.
+
+3
+00:00:10.000 --> 00:00:14.584
+Controller-native methods like SONIC lock every dataset to one controller stack.
+
+4
+00:00:15.450 --> 00:00:19.762
+Sigma-Zero combines geometric portability with dexterous whole-body tracking.
+
+5
+00:00:20.150 --> 00:00:28.523
+Public and local data map into shared geometry for one fixed controller, enabling zero-shot transfer from public datasets and pooling across controllers and humans.
+
+6
+00:00:28.700 --> 00:00:33.652
+Stage One converts every robot and human source into unified geometric data.
+
+7
+00:00:34.050 --> 00:00:38.670
+Stage Two uses frozen V-JEPA to predict one-hundred-step geometric chunks.
+
+8
+00:00:39.050 --> 00:00:47.661
+Geometry supervision aligns wrist-local fingertips in scene space, applying five-times focus to grasp and release across full transport.
+
+9
+00:00:48.050 --> 00:00:51.089
+Stage Three executes with one fixed controller.
+
+10
+00:00:51.450 --> 00:00:56.752
+Progress-aware chunk execution skips stale prefixes and extends playout to avoid stalls.
+
+11
+00:00:57.100 --> 00:00:59.552
+Part one: heterogeneous data reuse.
+
+12
+00:01:00.100 --> 00:01:08.115
+Pooling SONIC, human capture, and ScaleBridge raises in-distribution success from fifty-three point three to eighty-three point three percent.
+
+13
+00:01:09.400 --> 00:01:18.309
+On unseen objects, D-zero reaches only eight point three percent. Adding human and ScaleBridge data lifts OOD success to sixty-one point seven percent.
+
+14
+00:01:19.000 --> 00:01:27.095
+By contrast, SONIC-native cannot pool external data and averages twenty percent ID, while HAT trails at eleven point seven percent.
+
+15
+00:01:27.800 --> 00:01:36.316
+Ablations confirm every piece matters: removing continuity stalls, removing geometry misses handles, and dropping fingertips breaks grasping.
+
+16
+00:01:37.000 --> 00:01:45.414
+Heterogeneous pooling adds fifty-three points OOD, and swapping to a second ScaleBFM tracker reaches ninety percent with zero policy retraining.
+
+17
+00:01:45.850 --> 00:01:48.672
+Part two: zero-shot transfer from public datasets.
+
+18
+00:01:48.800 --> 00:01:56.104
+Trained only on Unitree Dex3 pouring data, Sigma-Zero transfers zero-shot to three-finger hands at sixty-five percent.
+
+19
+00:01:56.900 --> 00:02:04.298
+On omega-HOME stapler classification, Sigma-Zero reaches seventy percent zero-shot on first placement, while SONIC-native fails to grasp.
+
+20
+00:02:05.100 --> 00:02:12.396
+On contact-rich table wiping, Sigma-Zero maintains steady contact across unseen scenes for one hundred percent success.
+
+21
+00:02:13.200 --> 00:02:20.186
+On deep-squat fruit bucket lifting, Sigma-Zero reaches sixty-five percent, more than doubling SONIC's thirty percent.
+
+22
+00:02:21.400 --> 00:02:28.804
+On collaborative table moving, Sigma-Zero hits seventy percent, averaging seventy-six point three versus twenty-two point five for SONIC.
+
+23
+00:02:29.500 --> 00:02:34.258
+Sigma-Zero: decoupling what humanoid policies learn from how demonstrations are collected.
